@@ -1,8 +1,7 @@
 import axios from 'axios';
 
 // הגדרת כתובת ה-API כברירת מחדל
-axios.defaults.baseURL = "http://localhost:5204";
-
+axios.defaults.baseURL = process.env.REACT_APP_API_URL || "http://localhost:5204";
 // interceptor שתופס שגיאות ב-response ורושם ללוג
 axios.interceptors.response.use(
   (response) => response,
