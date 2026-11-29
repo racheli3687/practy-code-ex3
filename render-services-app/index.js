@@ -1,12 +1,10 @@
 const express=require('express');
 const app=express();
+app.use(express.static("public"));
 const PORT=process.env.PORT||3000;
 const RENDER_API_KEY=process.env.RENDER_API_KEY;
 
-app.get('/',(req,res)=>
-{
-    res.send("השרת פועל. נסי /services");
-});
+
 
 app.get('/services',async (req,res)=>
 {

@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>השירותים שלי ב-Render</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --surface: #ffffff;
+      --text: #14171f;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --accent: #5b5bf0;
+      --ok-bg: #dcfce7;  --ok-text: #166534;
+      --off-bg: #fee2e2; --off-text: #991b1b;
+      --shadow: 0 1px 2px rgba(16,24,40,.06), 0 4px 16px rgba(16,24,40,.06);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0e1016;
+        --surface: #171a23;
+        --text: #eef0f6;
+        --muted: #98a0b3;
+        --border: #262b38;
+        --accent: #8b8bff;
+        --ok-bg: #11351f;  --ok-text: #86efac;
+        --off-bg: #3b1518; --off-text: #fca5a5;
+        --shadow: 0 1px 2px rgba(0,0,0,.4), 0 4px 16px rgba(0,0,0,.35);
+      }
+    }
+    * { box-sizing: border-box; margin: 0; }
+    body {
+      font-family: "Heebo", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 40px 20px 64px; }
+
+    header h1 { font-size: 2rem; font-weight: 800; letter-spacing: -.5px; }
+    header p { color: var(--muted); margin-top: 6px; }
+
+    .stats { display: flex; gap: 12px; flex-wrap: wrap; margin: 28px 0 20px; }
+    .stat {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px 20px; min-width: 120px; box-shadow: var(--shadow);
+    }
+    .stat b { display: block; font-size: 1.6rem; font-weight: 800; }
+    .stat span { color: var(--muted); font-size: .85rem; }
+
+    .toolbar { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 22px; }
+    .toolbar input, .toolbar select {
+      font: inherit; color: var(--text); background: var(--surface);
+      border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; outline: none;
+    }
+    .toolbar input { flex: 1; min-width: 200px; }
+    .toolbar input:focus, .toolbar select:focus { border-color: var(--accent); }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      padding: 20px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 14px;
+      transition: transform .15s ease, border-color .15s ease;
+    }
+    .card:hover { transform: translateY(-3px); border-color: var(--accent); }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .name { font-size: 1.1rem; font-weight: 700; word-break: break-word; direction: ltr; text-align: right; }
+
+    .badge { font-size: .75rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+    .badge.ok  { background: var(--ok-bg);  color: var(--ok-text); }
+    .badge.off { background: var(--off-bg); color: var(--off-text); }
+
+    .tags { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tag { font-size: .8rem; color: var(--muted); border: 1px solid var(--border); border-radius: 8px; padding: 3px 9px; }
+
+    .meta { font-size: .85rem; color: var(--muted); display: grid; gap: 4px; }
+    .meta span { direction: ltr; text-align: right; }
+
+    .actions { display: flex; gap: 10px; margin-top: auto; }
+    .btn {
+      flex: 1; text-align: center; text-decoration: none; font-size: .9rem; font-weight: 500;
+      padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border); color: var(--text);
+    }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn:hover { opacity: .85; }
+
+    .state { text-align: center; color: var(--muted); padding: 60px 0; grid-column: 1 / -1; }
+    .error { color: var(--off-text); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>השירותים שלי ב-Render</h1>
+      <p>סקירה מהירה של כל מה שרץ בחשבון</p>
+    </header>
+
+    <section class="stats" id="stats"></section>
+
+    <section class="toolbar">
+      <input id="search" type="search" placeholder="חיפוש לפי שם..." />
+      <select id="typeFilter"><option value="">כל הסוגים</option></select>
+      <select id="statusFilter">
+        <option value="">כל הסטטוסים</option>
+        <option value="active">פעילים</option>
+        <option value="suspended">מושעים</option>
+      </select>
+    </section>
+
+    <main class="grid" id="grid">
+      <div class="state">טוען שירותים...</div>
+    </main>
+  </div>
+
+  <script>
+    const TYPE_LABELS = {
+      web_service: "Web Service",
+      static_site: "Static Site",
+      private_service: "Private Service",
+      background_worker: "Background Worker",
+      cron_job: "Cron Job",
+    };
+
+    let services = [];
+
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) =>
+      String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const fmtDate = (d) => (d ? new Date(d).toLocaleDateString("he-IL") : "—");
+
+    async function load() {
+      try {
+        const res = await fetch("/services");
+        if (!res.ok) throw new Error("שגיאה " + res.status);
+        const data = await res.json();
+        services = data.map((item) => item.service || item);
+        fillTypeFilter();
+        render();
+      } catch (err) {
+        $("grid").innerHTML = `<div class="state error">לא הצלחתי לטעון את השירותים: ${esc(err.message)}</div>`;
+      }
+    }
+
+    function fillTypeFilter() {
+      const types = [...new Set(services.map((s) => s.type))];
+      $("typeFilter").innerHTML =
+        '<option value="">כל הסוגים</option>' +
+        types.map((t) => `<option value="${esc(t)}">${esc(TYPE_LABELS[t] || t)}</option>`).join("");
+    }
+
+    function renderStats(list) {
+      const active = list.filter((s) => s.suspended !== "suspended").length;
+      $("stats").innerHTML = `
+        <div class="stat"><b>${list.length}</b><span>סה"כ שירותים</span></div>
+        <div class="stat"><b>${active}</b><span>פעילים</span></div>
+        <div class="stat"><b>${list.length - active}</b><span>מושעים</span></div>`;
+    }
+
+    function render() {
+      renderStats(services);
+
+      const q = $("search").value.trim().toLowerCase();
+      const type = $("typeFilter").value;
+      const status = $("statusFilter").value;
+
+      const filtered = services.filter((s) => {
+        const isSuspended = s.suspended === "suspended";
+        return (
+          (!q || (s.name || "").toLowerCase().includes(q)) &&
+          (!type || s.type === type) &&
+          (!status || (status === "suspended") === isSuspended)
+        );
+      });
+
+      if (!filtered.length) {
+        $("grid").innerHTML = '<div class="state">לא נמצאו שירותים</div>';
+        return;
+      }
+
+      $("grid").innerHTML = filtered
+        .map((s) => {
+          const suspended = s.suspended === "suspended";
+          const url = s.serviceDetails?.url;
+          const runtime = s.serviceDetails?.runtime;
+          const region = s.serviceDetails?.region;
+          const repo = s.repo ? s.repo.replace("https://github.com/", "") : "";
+          return `
+          <article class="card">
+            <div class="card-top">
+              <div class="name">${esc(s.name)}</div>
+              <span class="badge ${suspended ? "off" : "ok"}">${suspended ? "מושעה" : "פעיל"}</span>
+            </div>
+            <div class="tags">
+              <span class="tag">${esc(TYPE_LABELS[s.type] || s.type)}</span>
+              ${runtime ? `<span class="tag">${esc(runtime)}</span>` : ""}
+              ${region ? `<span class="tag">${esc(region)}</span>` : ""}
+            </div>
+            <div class="meta">
+              ${repo ? `<span>${esc(repo)}${s.branch ? " · " + esc(s.branch) : ""}</span>` : ""}
+              <div>עודכן: ${fmtDate(s.updatedAt)}</div>
+            </div>
+            <div class="actions">
+              ${url ? `<a class="btn primary" href="${esc(url)}" target="_blank" rel="noopener">פתיחת האתר</a>` : ""}
+              ${s.dashboardUrl ? `<a class="btn" href="${esc(s.dashboardUrl)}" target="_blank" rel="noopener">ב-Render</a>` : ""}
+            </div>
+          </article>`;
+        })
+        .join("");
+    }
+
+    ["search", "typeFilter", "statusFilter"].forEach((id) => $(id).addEventListener("input", render));
+    load();
+  </script>
+</body>
+</html>
